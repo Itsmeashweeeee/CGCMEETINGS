@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CGC — Daily Meeting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #111111;
+    --white: #f8f6f1;
+    --gray-100: #eeece7;
+    --gray-200: #dddbd5;
+    --gray-400: #9c9a94;
+    --gray-600: #5c5a56;
+    --amber: #c8860a;
+    --red: #c0392b;
+    --green: #2d7a4f;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--white);
+    color: var(--black);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--black);
+    color: var(--white);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .12em;
+    color: var(--black);
+    background: var(--white);
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+
+  .logo-name {
+    font-size: 13px;
+    font-weight: 400;
+    color: rgba(248,246,241,0.6);
+    letter-spacing: .02em;
+  }
+
+  .live-time {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: rgba(248,246,241,0.5);
+    letter-spacing: .05em;
+  }
+
+  /* ── TABS ── */
+  .tab-bar {
+    display: flex;
+    border-bottom: 1px solid var(--gray-200);
+    background: var(--white);
+    padding: 0 2rem;
+    gap: 0;
+  }
+
+  .tab-btn {
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gray-400);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 14px 20px 12px;
+    cursor: pointer;
+    letter-spacing: .02em;
+    transition: color .15s, border-color .15s;
+  }
+
+  .tab-btn:hover { color: var(--black); }
+  .tab-btn.active { color: var(--black); border-bottom-color: var(--black); }
+
+  /* ── MAIN ── */
+  main { max-width: 860px; margin: 0 auto; padding: 2rem; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── TIMER SECTION ── */
+  .meta-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .meta-field {
+    background: var(--gray-100);
+    border-radius: 6px;
+    padding: 10px 14px;
+  }
+
+  .meta-field label {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    margin-bottom: 4px;
+  }
+
+  .meta-field input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: var(--black);
+  }
+
+  .meta-field input::placeholder { color: var(--gray-200); }
+
+  /* ── CLOCK ── */
+  .clock-block {
+    text-align: center;
+    padding: 2rem 0 1rem;
+    position: relative;
+  }
+
+  .clock-display {
+    font-family: var(--font-mono);
+    font-size: 72px;
+    font-weight: 400;
+    color: var(--black);
+    letter-spacing: -2px;
+    line-height: 1;
+    transition: color .3s;
+  }
+
+  .clock-display.warn { color: var(--amber); }
+  .clock-display.over { color: var(--red); }
+
+  .clock-label {
+    font-size: 12px;
+    color: var(--gray-400);
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    letter-spacing: .05em;
+  }
+
+  .progress-track {
+    height: 3px;
+    background: var(--gray-200);
+    border-radius: 2px;
+    margin: 1.25rem 0;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--black);
+    border-radius: 2px;
+    width: 0%;
+    transition: width .8s linear, background .3s;
+  }
+
+  .progress-fill.warn { background: var(--amber); }
+  .progress-fill.over { background: var(--red); }
+
+  /* ── TIMER BUTTONS ── */
+  .timer-btns {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 2rem;
+  }
+
+  .btn {
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid var(--gray-200);
+    background: var(--white);
+    color: var(--black);
+    transition: background .15s, border-color .15s;
+    letter-spacing: .01em;
+  }
+
+  .btn:hover { background: var(--gray-100); }
+
+  .btn-primary {
+    background: var(--black);
+    color: var(--white);
+    border-color: var(--black);
+    flex: 1;
+  }
+
+  .btn-primary:hover { background: #333; }
+
+  /* ── AGENDA SECTIONS ── */
+  .agenda-section {
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+
+  .agenda-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-200);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .agenda-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--black);
+    color: var(--white);
+    font-size: 11px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+  }
+
+  .agenda-title {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .agenda-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--gray-400);
+    background: var(--gray-100);
+    padding: 3px 8px;
+    border-radius: 20px;
+  }
+
+  .agenda-body {
+    padding: 6px 14px 8px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--gray-100);
+  }
+
+  .check-item:last-child { border-bottom: none; }
+
+  .chk {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s, border-color .15s;
+  }
+
+  .chk.on { background: var(--black); border-color: var(--black); }
+  .chk.on::after { content: '✓'; color: var(--white); font-size: 10px; font-weight: 500; }
+
+  .item-main { font-size: 13px; color: var(--black); line-height: 1.5; }
+  .item-sub { font-size: 12px; color: var(--gray-400); margin-top: 1px; }
+
+  /* ── GROUND RULES ── */
+  .ground-rules {
+    background: var(--gray-100);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 1.5rem;
+  }
+
+  .ground-rules h4 {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    margin-bottom: 8px;
+  }
+
+  .ground-rules ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ground-rules li {
+    font-size: 12px;
+    color: var(--gray-600);
+    padding-left: 14px;
+    position: relative;
+  }
+
+  .ground-rules li::before {
+    content: '—';
+    position: absolute;
+    left: 0;
+    color: var(--gray-400);
+  }
+
+  /* ── PRINT PANEL ── */
+  .print-info {
+    background: var(--gray-100);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--gray-600);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .print-info strong { color: var(--black); }
+
+  .sheet-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .sheet-label {
+    background: var(--black);
+    color: var(--white);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    border-radius: 6px 6px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .sheet-label span {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    opacity: .6;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: .04em;
+  }
+
+  table.sheet {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  table.sheet th {
+    background: var(--gray-100);
+    color: var(--gray-600);
+    font-weight: 500;
+    font-size: 11px;
+    padding: 7px 10px;
+    border: 1px solid var(--gray-200);
+    text-align: left;
+  }
+
+  table.sheet td {
+    padding: 6px 10px;
+    border: 1px solid var(--gray-200);
+    vertical-align: top;
+    background: var(--white);
+  }
+
+  table.sheet tr:nth-child(even) td { background: #faf9f5; }
+
+  table.sheet input, table.sheet textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--black);
+    resize: none;
+  }
+
+  table.sheet input::placeholder,
+  table.sheet textarea::placeholder { color: var(--gray-200); }
+
+  .two-col-sheets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .two-col-sheets .sheet-section { margin-bottom: 0; }
+
+  .print-btn {
+    width: 100%;
+    padding: 12px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    background: var(--black);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 1rem;
+    letter-spacing: .02em;
+    transition: background .15s;
+  }
+
+  .print-btn:hover { background: #333; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 12px;
+    color: var(--gray-400);
+    border-top: 1px solid var(--gray-200);
+    margin-top: 3rem;
+    font-family: var(--font-mono);
+    letter-spacing: .04em;
+  }
+
+  /* ── PRINT STYLES ── */
+  @media print {
+    header, .tab-bar, .timer-btns, .print-btn, .print-info, footer { display: none !important; }
+    .panel { display: none !important; }
+    #panel-print { display: block !important; }
+    main { padding: 0; max-width: 100%; }
+    body { background: white; font-size: 12px; }
+    .sheet-label { background: #111 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    table.sheet th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .two-col-sheets { gap: 8px; }
+    .ground-rules { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; page-break-inside: avoid; }
+    .meta-strip { margin-bottom: 1rem; }
+    .meta-field { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet-section { page-break-inside: avoid; }
+  }
+
+  /* ── MOBILE ── */
+  @media (max-width: 600px) {
+    main { padding: 1rem; }
+    header { padding: 0 1rem; }
+    .tab-bar { padding: 0 1rem; }
+    .meta-strip { grid-template-columns: 1fr; }
+    .clock-display { font-size: 52px; }
+    .two-col-sheets { grid-template-columns: 1fr; }
+    .timer-btns { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-badge">CGC</span>
+    <span class="logo-name">Commercial Glass Company</span>
+  </div>
+  <div class="live-time" id="live-time"></div>
+</header>
+
+<nav class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('run', this)">Run meeting</button>
+  <button class="tab-btn" onclick="switchTab('print', this)">Print sheet</button>
+</nav>
+
+<main>
+
+  <!-- RUN MEETING -->
+  <div id="panel-run" class="panel active">
+
+    <div class="meta-strip">
+      <div class="meta-field">
+        <label>Date</label>
+        <input id="m-date" placeholder="e.g. May 29, 2026" />
+      </div>
+      <div class="meta-field">
+        <label>Start / End</label>
+        <input id="m-time" placeholder="2:00 PM / ____" />
+      </div>
+      <div class="meta-field">
+        <label>Present</label>
+        <input id="m-present" placeholder="Who's in the room" />
+      </div>
+    </div>
+
+    <div class="clock-block">
+      <div class="clock-display" id="clock">0:00</div>
+      <div class="clock-label">20 min target</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="prog"></div>
+      </div>
+    </div>
+
+    <div class="timer-btns">
+      <button class="btn btn-primary" id="startBtn" onclick="startStop()">Start meeting</button>
+      <button class="btn" onclick="resetTimer()">Reset</button>
+    </div>
+
+    <div class="agenda-section">
+      <div class="agenda-head">
+        <div class="agenda-num">1</div>
+        <span class="agenda-title">Yesterday's wrap-up</span>
+        <span class="agenda-time">5 min</span>
+      </div>
+      <div class="agenda-body">
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Jobs completed or moved to punch list</div></div></div>
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Issues that held up the crew</div><div class="item-sub">Material delays, site access, scope changes — facts only</div></div></div>
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Outstanding items that need office follow-up</div></div></div>
+      </div>
+    </div>
+
+    <div class="agenda-section">
+      <div class="agenda-head">
+        <div class="agenda-num">2</div>
+        <span class="agenda-title">Tomorrow's schedule</span>
+        <span class="agenda-time">8 min</span>
+      </div>
+      <div class="agenda-body">
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Job assignments — who goes where</div></div></div>
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Materials confirmed and staged</div><div class="item-sub">If not confirmed — who is confirming and by when?</div></div></div>
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Access, keys, or site contact info needed</div></div></div>
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Equipment — lifts, tools, vehicles assigned</div></div></div>
+      </div>
+    </div>
+
+    <div class="agenda-section">
+      <div class="agenda-head">
+        <div class="agenda-num">3</div>
+        <span class="agenda-title">Week ahead — flag only</span>
+        <span class="agenda-time">4 min</span>
+      </div>
+      <div class="agenda-body">
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Jobs starting that need prep this week</div></div></div>
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Material orders that need to be placed now</div></div></div>
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Inspections, deadlines, or GC coordination needed</div></div></div>
+      </div>
+    </div>
+
+    <div class="agenda-section">
+      <div class="agenda-head">
+        <div class="agenda-num">4</div>
+        <span class="agenda-title">Parking lot</span>
+        <span class="agenda-time">3 min</span>
+      </div>
+      <div class="agenda-body">
+        <div class="check-item"><div class="chk" onclick="tog(this)"></div><div><div class="item-main">Anything that doesn't fit above — quick answers only</div><div class="item-sub">Longer topics become a separate conversation after the meeting</div></div></div>
+      </div>
+    </div>
+
+    <div class="ground-rules">
+      <h4>Ground rules</h4>
+      <ul>
+        <li>One person talks at a time</li>
+        <li>No war stories — if it's resolved, one sentence max</li>
+        <li>Problems without a proposed solution get tabled, not debated</li>
+        <li>More than 2 minutes to discuss = follow-up conversation</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- PRINT SHEET -->
+  <div id="panel-print" class="panel">
+
+    <div class="print-info">
+      Fill in the fields below, then hit <strong>Print</strong>. One sheet per meeting.
+    </div>
+
+    <div class="meta-strip">
+      <div class="meta-field">
+        <label>Date</label>
+        <input id="p-date" placeholder="May 29, 2026" />
+      </div>
+      <div class="meta-field">
+        <label>Start / End</label>
+        <input id="p-time" placeholder="2:00 PM / 2:18 PM" />
+      </div>
+      <div class="meta-field">
+        <label>Present</label>
+        <input id="p-present" placeholder="Names..." />
+      </div>
+    </div>
+
+    <div class="sheet-section">
+      <div class="sheet-label">1. Yesterday's wrap-up <span>5 min</span></div>
+      <table class="sheet">
+        <thead><tr>
+          <th style="width:30%">Job / location</th>
+          <th style="width:18%">Status</th>
+          <th style="width:30%">Issue / note</th>
+          <th style="width:22%">Follow-up needed?</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><input placeholder="Job name or address" /></td><td><input /></td><td><input /></td><td><input /></td></tr>
+          <tr><td><input /></td><td><input /></td><td><input /></td><td><input /></td></tr>
+          <tr><td><input /></td><td><input /></td><td><input /></td><td><input /></td></tr>
+          <tr><td><input /></td><td><input /></td><td><input /></td><td><input /></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sheet-section">
+      <div class="sheet-label">2. Tomorrow's schedule <span>8 min</span></div>
+      <table class="sheet">
+        <thead><tr>
+          <th style="width:28%">Job / location</th>
+          <th style="width:16%">Crew</th>
+          <th style="width:16%">Materials?</th>
+          <th style="width:20%">Access / contact</th>
+          <th style="width:20%">Equipment</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><input /></td><td><input /></td><td><input /></td><td><input /></td><td><input /></td></tr>
+          <tr><td><input /></td><td><input /></td><td><input /></td><td><input /></td><td><input /></td></tr>
+          <tr><td><input /></td><td><input /></td><td><input /></td><td><input /></td><td><input /></td></tr>
+          <tr><td><input /></td><td><input /></td><td><input /></td><td><input /></td><td><input /></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="two-col-sheets">
+      <div class="sheet-section">
+        <div class="sheet-label">3. Week ahead <span>4 min</span></div>
+        <table class="sheet">
+          <thead><tr><th>Topic / note</th></tr></thead>
+          <tbody>
+            <tr><td><input /></td></tr>
+            <tr><td><input /></td></tr>
+            <tr><td><input /></td></tr>
+            <tr><td><input /></td></tr>
+            <tr><td><input /></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sheet-section">
+        <div class="sheet-label">4. Parking lot <span>3 min</span></div>
+        <table class="sheet">
+          <thead><tr><th style="width:55%">Topic</th><th>Follow-up?</th></tr></thead>
+          <tbody>
+            <tr><td><input /></td><td><input /></td></tr>
+            <tr><td><input /></td><td><input /></td></tr>
+            <tr><td><input /></td><td><input /></td></tr>
+            <tr><td><input /></td><td><input /></td></tr>
+            <tr><td><input /></td><td><input /></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sheet-section">
+      <div class="sheet-label">5. Action items — who / what / by when</div>
+      <table class="sheet">
+        <thead><tr>
+          <th style="width:20%">Who</th>
+          <th style="width:55%">What</th>
+          <th style="width:25%">By when</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><input /></td><td><input /></td><td><input /></td></tr>
+          <tr><td><input /></td><td><input /></td><td><input /></td></tr>
+          <tr><td><input /></td><td><input /></td><td><input /></td></tr>
+          <tr><td><input /></td><td><input /></td><td><input /></td></tr>
+          <tr><td><input /></td><td><input /></td><td><input /></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ground-rules">
+      <h4>Ground rules</h4>
+      <ul>
+        <li>One person talks at a time — no war stories, if it's resolved it gets one sentence max</li>
+        <li>Problems without a proposed solution get tabled — more than 2 min = follow-up conversation</li>
+        <li>20 minutes max</li>
+      </ul>
+    </div>
+
+    <button class="print-btn" onclick="window.print()">Print this sheet</button>
+
+  </div>
+
+</main>
+
+<footer>Commercial Glass Company &nbsp;·&nbsp; Daily Meeting Tool</footer>
+
+<script>
+  // Live clock in header
+  function updateClock() {
+    const now = new Date();
+    const h = now.getHours(), m = now.getMinutes();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const hh = h % 12 || 12;
+    const mm = String(m).padStart(2, '0');
+    document.getElementById('live-time').textContent = hh + ':' + mm + ' ' + ampm;
+  }
+  updateClock();
+  setInterval(updateClock, 10000);
+
+  // Tabs
+  function switchTab(name, el) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('panel-run').classList.toggle('active', name === 'run');
+    document.getElementById('panel-print').classList.toggle('active', name === 'print');
+  }
+
+  // Checkboxes
+  function tog(el) { el.classList.toggle('on'); }
+
+  // Meeting timer
+  let secs = 0, running = false, interval = null;
+  const MAX = 1200;
+
+  function startStop() {
+    running = !running;
+    const btn = document.getElementById('startBtn');
+    if (running) {
+      btn.textContent = 'Pause';
+      interval = setInterval(tick, 1000);
+    } else {
+      clearInterval(interval);
+      btn.textContent = 'Resume';
+    }
+  }
+
+  function tick() {
+    secs++;
+    const m = Math.floor(secs / 60), s = secs % 60;
+    const cl = document.getElementById('clock');
+    const prog = document.getElementById('prog');
+    cl.textContent = m + ':' + String(s).padStart(2, '0');
+    prog.style.width = Math.min(secs / MAX * 100, 100) + '%';
+    if (secs >= MAX) {
+      cl.className = 'clock-display over';
+      prog.className = 'progress-fill over';
+      clearInterval(interval);
+      running = false;
+      document.getElementById('startBtn').textContent = 'Time\'s up';
+    } else if (secs >= 1080) {
+      cl.className = 'clock-display warn';
+      prog.className = 'progress-fill warn';
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(interval);
+    running = false;
+    secs = 0;
+    document.getElementById('clock').textContent = '0:00';
+    document.getElementById('clock').className = 'clock-display';
+    document.getElementById('prog').style.width = '0%';
+    document.getElementById('prog').className = 'progress-fill';
+    document.getElementById('startBtn').textContent = 'Start meeting';
+  }
+
+  // Auto-fill today's date
+  const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  document.getElementById('m-date').placeholder = today;
+  document.getElementById('p-date').placeholder = today;
+</script>
+</body>
+</html>
